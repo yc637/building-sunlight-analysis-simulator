@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>正在载入 33# 预设…</title>
+<style>
+  body{background:#12181f;color:#cfe3f5;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;
+       display:flex;align-items:center;justify-content:center;height:100vh;margin:0;flex-direction:column;gap:12px}
+  .tip{color:#7d93a8;font-size:12px}
+  a{color:#57b6ff}
+</style>
+</head>
+<body>
+<div id="msg">正在把「海棠云颂 33#」场景写入本地工程…</div>
+<div class="tip">写入成功后会自动跳到主应用 33# 场景</div>
+<script>
+(async () => {
+  const msg = document.getElementById('msg');
+  try {
+    const res = await fetch('../presets/haitang-yunsong-33.json', { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const parsed = JSON.parse(text);            // 先校验，避免写进坏数据
+    if (!Array.isArray(parsed.buildings) || !parsed.buildings.length) throw new Error('预设里没有楼栋');
+    localStorage.setItem('daylight-state', JSON.stringify(parsed));
+    localStorage.setItem('daylight-lang', 'zh');
+    msg.textContent = '已载入 ' + parsed.buildings.length + ' 栋楼，正在打开主应用…';
+    location.replace('../index.html?v=' + Date.now());
+  } catch (e) {
+    msg.innerHTML = '载入失败：' + e.message +
+      '<br><span class="tip">改用 <a href="../index.html">主应用</a> 的「导入」按钮手动选择 presets/haitang-yunsong-33.json</span>';
+  }
+})();
+</script>
+</body>
+</html>

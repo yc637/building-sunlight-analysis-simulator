@@ -73,6 +73,41 @@ server {
 
 ---
 
+## Preset scenario: Xingtai "Haitang Yunsong" Building 33
+
+`presets/` contains ready-to-import project files reproducing a real residential sun study: Xingtai (lat 37.07°N), the "Great Cold" day (Jan 20), evaluating the south facade of Building 33 (15 storeys / 47.2 m, 60 m wide), with focus on its **east end (east unit)**.
+
+Storey counts and heights come from item 1 of the site plan's change note: "32# from 10 to 7/12 storeys, height from 31.7 m to 37.9 m; 33# from 10 to 15 storeys, height from 31.7 m to 47.2 m".
+
+- `presets/haitang-yunsong-33.json` — gap on the east: the 11-storey low-rise row to the south (34.2 m, 66 m clear distance) stops 30 m past Building 33's east wall, so morning sun enters through the gap.
+- `presets/haitang-yunsong-33-slab.json` — conservative lower bound: the same row is modeled as a continuous slab with no gap.
+
+Use the app's **Import** button to load either file, then run **Sunlight analysis** on Building 33's south facade.
+
+Reproduce headlessly with the project's own engine (no browser needed):
+
+```bash
+node presets/verify-haitang-yunsong.mjs                               # with east gap
+node presets/verify-haitang-yunsong.mjs haitang-yunsong-33-slab.json  # conservative
+```
+
+Results (hours, true solar time 08:00–16:00, east end = east unit's south window):
+
+| Floor | East gap | Continuous slab | Sill height |
+| --- | --- | --- | --- |
+| 1F | 6h59 | 5h57 | 1.35 m |
+| 2F | 7h18 | 6h35 | 4.50 m |
+| 3F | 7h34 | 7h07 | 7.64 m |
+| 4F | 7h48 | 7h35 | 10.79 m |
+| 5F | 8h00 | 7h59 | 13.94 m |
+| 6F+ | 8h01 (capped) | 8h01 (capped) | 17.09 m |
+
+Every floor clears the 2h code threshold by a wide margin; the 5F vs 8F difference is under 2 minutes, so the morning spread comes almost entirely from whether the gap beyond the east end of the southern row exists — not from the clear distance itself. Building 32# is included as the eastern reference block (12 storeys / 37.9 m, 20 m away).
+
+`cases/haitang-yunsong-33.html` is a standalone offline single-page version (plan-view shadows, a per-metre daylight grid on Building 33's south facade, time slider, whole-day auto calculation, and live parameter controls).
+
+---
+
 ## Tech
 
 - Vanilla JavaScript (ES modules), Three.js (3D/WebGL), HTML5 Canvas (2D editor), esbuild for bundling, `node --test` for unit tests.

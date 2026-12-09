@@ -6,8 +6,16 @@ export function dateToDayOfYear(year, month, day) {
   return Math.floor((cur - start) / 86400000) + 1;
 }
 
+// 年积日 → 'YYYY-MM-DD'（2026 年，用于把 state.dayOfYear 回填到日期控件）
+export function dayOfYearToDate(doy) {
+  const d = new Date(Date.UTC(2026, 0, 1));
+  d.setUTCDate(d.getUTCDate() + Math.max(0, (doy || 1) - 1));
+  return d.toISOString().slice(0, 10);
+}
+
 export function initControls({ container, state, onChange }) {
-  let curDate = '2026-12-21';
+  // 初始日期取 state.dayOfYear（导入的工程能保留自己的日期），缺省仍为冬至 12-21
+  let curDate = dayOfYearToDate(state.dayOfYear || 355);
   let season = null;
   const $ = (id) => container.querySelector(id);
 
@@ -63,6 +71,9 @@ export function initControls({ container, state, onChange }) {
 
   function wire() {
     state.tzMeridian = Math.round(state.lon / 15) * 15;
+    // 日期控件以 state.dayOfYear 为准（导入工程后显示它自己的日期，不再被默认冬至覆盖）
+    curDate = dayOfYearToDate(state.dayOfYear || 355);
+    $('#c-date').value = curDate;
     syncDate();
     $('#c-lat').oninput = (e) => { state.lat = +e.target.value; $('#c-lat-l').textContent = t('ctl.lat') + ' ' + e.target.value + '°'; onChange(); };
     $('#c-lon').oninput = (e) => { state.lon = +e.target.value; state.tzMeridian = Math.round(state.lon / 15) * 15; $('#c-lon-l').textContent = t('ctl.lon') + ' ' + e.target.value + '°'; onChange(); };
