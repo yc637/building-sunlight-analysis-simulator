@@ -1,0 +1,47 @@
+{
+  "buildings": [
+    {
+      "id": "b33",
+      "name": "33#（15F/45m）",
+      "footprint": [[0, 0], [60, 0], [60, -13], [0, -13]],
+      "floorHeight": 3,
+      "floorCount": 15,
+      "overrides": {}
+    },
+    {
+      "id": "b32",
+      "name": "32#（17F/51m）",
+      "footprint": [[-80, 0], [-20, 0], [-20, -13], [-80, -13]],
+      "floorHeight": 3,
+      "floorCount": 17,
+      "overrides": {}
+    },
+    {
+      "id": "bS1",
+      "name": "南侧洋房一排（11F/34.2m）",
+      "footprint": [[-50, 66], [90, 66], [90, 79], [-50, 79]],
+      "floorHeight": 3,
+      "floorCount": 11,
+      "overrides": { "10": 4.2 }
+    },
+    {
+      "id": "bS2",
+      "name": "南侧洋房二排（11F/34.2m）",
+      "footprint": [[-50, 127], [90, 127], [90, 140], [-50, 140]],
+      "floorHeight": 3,
+      "floorCount": 11,
+      "overrides": { "10": 4.2 }
+    }
+  ],
+  "walls": [],
+  "lat": 37.07,
+  "lon": 114.5,
+  "tzMeridian": 120,
+  "dayOfYear": 20,
+  "time": 12,
+  "playing": false,
+  "playSpeed": 1,
+  "boundaryPoly": [[-100, -40], [110, -40], [110, 150], [-100, 150]],
+  "bg": null,
+  "bgLocked": false
+}

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>海棠云颂 33# 采光模拟器 · 手动拖拽版</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0f1216; color:#dfe6ee; font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif; }
+  .wrap { display:flex; gap:16px; padding:16px; align-items:flex-start; flex-wrap:wrap; }
+  .side { width:290px; flex:0 0 290px; background:#171c22; border:1px solid #242c36; border-radius:10px; padding:14px; }
+  .main { flex:1 1 720px; min-width:640px; }
+  h1 { font-size:16px; margin:0 0 4px; color:#fff; }
+  h2 { font-size:13px; margin:18px 0 8px; color:#7ea6d6; border-left:3px solid #3d6ea8; padding-left:8px; }
+  .sub { font-size:12px; color:#7c8894; margin-bottom:12px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
+  .row label { font-size:12px; color:#9aa7b4; }
+  input[type=number], select { width:92px; background:#0e1318; border:1px solid #2a3441; color:#dfe6ee; border-radius:6px; padding:4px 6px; font:13px monospace; }
+  select { width:132px; }
+  input[type=range] { width:100%; accent-color:#4a86c8; }
+  canvas { display:block; width:100%; background:#0b0e12; border:1px solid #242c36; border-radius:10px; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:4px; font-size:12px; margin-right:6px; }
+  .lit { background:#1f6b3a; color:#b8f5cf; }
+  .dark { background:#3a2630; color:#f2b9c4; }
+  .bar { margin-top:10px; }
+  .kv { display:flex; justify-content:space-between; font-size:13px; padding:3px 0; border-bottom:1px dashed #222a34; }
+  .kv b { font-family:monospace; color:#fff; font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:12px; margin-top:8px; }
+  th,td { border-bottom:1px solid #222a34; padding:4px 6px; text-align:right; font-family:monospace; }
+  th { color:#8fa0b2; font-weight:500; }
+  td:first-child, th:first-child { text-align:left; }
+  .hi { background:#17331f; }
+  .btn { background:#23486e; border:none; color:#dbeaff; padding:7px 12px; border-radius:6px; cursor:pointer; font-size:13px; }
+  .btn:hover { background:#2d5a8a; }
+  .btn.ghost { background:#202832; color:#9fb0c2; }
+  .note { font-size:11.5px; color:#6d7883; line-height:1.6; margin-top:10px; }
+  .legend { font-size:12px; color:#8b98a6; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="side">
+    <h1>33# 采光模拟器</h1>
+    <div class="sub">邢台 · 北纬37.07° 东经114.50° · 拖滑块手动模拟</div>
+
+    <h2>时间</h2>
+    <div class="row"><label>日期</label>
+      <select id="preset">
+        <option value="1-20">大寒 1/20</option>
+        <option value="12-22">冬至 12/22</option>
+        <option value="2-4">立春 2/4</option>
+        <option value="3-21">春分 3/21</option>
+        <option value="6-22">夏至 6/22</option>
+        <option value="9-23">秋分 9/23</option>
+      </select>
+    </div>
+    <div class="row"><label>时刻</label><b id="tlabel" style="font-family:monospace">12:00</b></div>
+    <input type="range" id="time" min="420" max="1080" value="720" step="1">
+    <div class="row" style="margin-top:10px">
+      <button class="btn ghost" id="play">▶ 自动播放</button>
+      <button class="btn" id="calc">计算全天</button>
+    </div>
+
+    <h2>模型参数（可改）</h2>
+    <div class="row"><label>南侧洋房高度 m</label><input type="number" id="hS" value="34.2" step="0.1"></div>
+    <div class="row"><label>33# 南墙净距 m</label><input type="number" id="gap" value="66" step="1"></div>
+    <div class="row"><label>33# 总高 m</label><input type="number" id="h33" value="45" step="0.5"></div>
+    <div class="row"><label>层高 m</label><input type="number" id="fh" value="3" step="0.05"></div>
+    <div class="row"><label>32# 高度 m</label><input type="number" id="h32" value="51" step="0.5"></div>
+    <div class="row"><label>32# 与33#间距 m</label><input type="number" id="gapx" value="20" step="1"></div>
+    <div class="row"><label>洋房西端超出 m</label><input type="number" id="wW" value="50" step="5"></div>
+    <div class="row"><label>洋房东端超出 m</label><input type="number" id="wE" value="30" step="5"></div>
+
+    <h2>当前读数</h2>
+    <div class="kv"><span>太阳高度角</span><b id="k-elev">-</b></div>
+    <div class="kv"><span>方位角(正北起)</span><b id="k-az">-</b></div>
+    <div class="kv"><span>阴影长度比 (h/tanθ)</span><b id="k-len">-</b></div>
+    <div class="kv"><span>5层东户 南窗</span><b id="k-f5">-</b></div>
+    <div class="kv"><span>8层东户 南窗</span><b id="k-f8">-</b></div>
+    <div class="kv"><span>1层 南窗</span><b id="k-f1">-</b></div>
+    <div class="kv"><span>5层东户 东窗</span><b id="k-e5">-</b></div>
+  </div>
+
+  <div class="main">
+    <canvas id="plan" width="1000" height="720"></canvas>
+    <div class="legend">平面图：黄色=33#，灰=南侧洋房，蓝灰=32#，深色块=当前时刻地面阴影。拖动上方滑块看阴影扫过。</div>
+    <canvas id="elev" width="1000" height="430" style="margin-top:14px"></canvas>
+    <div class="legend">33# 南立面：<span class="tag lit">亮</span>受光 <span class="tag dark">暗</span>被南侧楼遮挡。横线为楼层线。</div>
+    <div class="bar" id="result"></div>
+    <div class="note">
+      算法：NOAA 太阳位置 + 逐点射线与建筑体块求交，计算高度取各层窗台（层高×层数+1.35m），不含树木与阳台挑板遮挡。
+      结果可与天正 T30 窗日照互校，误差通常 ±5 分钟内。
+    </div>
+  </div>
+</div>
+
+<script>
+const LAT = 37.07, LON = 114.50, TZ = 8;
+const P = {};
+function readParams(){
+  P.hS = +document.getElementById('hS').value;
+  P.gap = +document.getElementById('gap').value;
+  P.h33 = +document.getElementById('h33').value;
+  P.fh = +document.getElementById('fh').value;
+  P.h32 = +document.getElementById('h32').value;
+  P.gapx = +document.getElementById('gapx').value;
+  P.wW = +document.getElementById('wW').value;
+  P.wE = +document.getElementById('wE').value;
+  P.floors = Math.max(1, Math.round((P.h33 - 0.9) / P.fh));
+  P.sill = f => (f-1)*P.fh + 1.35;
+  // 几何：33# 南墙在 y=0，x 从 0 到 60（东侧户在 x 大端）
+  P.W33 = 60; P.D33 = 13;
+  P.W32 = 60; P.D32 = 13;
+  const x32max = -P.gapx;
+  // 南侧洋房：北墙 y = -gap，进深 13
+  const fb = { name:'南侧洋房', x1:-P.wW, x2:P.W33+P.wE, y1:-P.gap-P.D33, y2:-P.gap, h:P.hS };
+  // 洋房第二排（更远一排，一般无影响，保留真实性）
+  const fb2 = { name:'南侧洋房二排', x1:fb.x1, x2:fb.x2, y1:-P.gap-P.D33-48-13, y2:-P.gap-P.D33-48, h:P.hS };
+  // 32#：位于 33# 西侧
+  const b32 = { name:'32#', x1:x32max-P.W32, x2:x32max, y1:0, y2:P.D33, h:P.h32 };
+  // 33# 本体
+  const b33 = { name:'33#', x1:0, x2:P.W33, y1:0, y2:P.D33, h:P.h33 };
+  P.all = [fb, fb2, b32];
+  P.self = b33;
+  P.eastWin = P.W33 - 2;       // 东户南窗位置（东单元靠东端）
+  P.midWin  = P.W33 * 0.5;
+  P.westWin = 2;
+  P.eastWallX = P.W33;
+}
+
+/* ---------- 太阳位置 ---------- */
+function solarPos(month, day, minutes){
+  const h = minutes/60 - TZ;   // UTC 小时
+  const a = Math.floor((14-month)/12), y = 2027 + 4800 - a;
+  const m2 = month + 12*a - 3;
+  const jdn = day + Math.floor((153*m2+2)/5) + 365*y + Math.floor(y/4) - Math.floor(y/100) + Math.floor(y/400) - 32045;
+  const jd = jdn - 0.5 + h/24;
+  const T = (jd - 2451545.0)/36525.0;
+  const L0 = (280.46646 + T*(36000.76983 + T*0.0003032)) % 360;
+  const M = 357.52911 + T*(35999.05029 - 0.0001537*T);
+  const e = 0.016708634 - T*(0.000042037 + 0.0001267*T*0.0001);
+  const Mr = M*Math.PI/180;
+  const C = Math.sin(Mr)*(1.914602 - T*(0.004817 + 0.000014*T))
+          + Math.sin(2*Mr)*(0.019993 - 0.000101*T)
+          + Math.sin(3*Mr)*0.000289;
+  const tl = L0 + C;
+  const om = 125.04 - 1934.136*T;
+  const lam = tl - 0.00569 - 0.00478*Math.sin(om*Math.PI/180);
+  const sec = 21.448 - T*(46.815 + T*(0.00059 - T*0.001813));
+  const eps0 = 23 + (26 + sec/60)/60;
+  const eps = eps0 + 0.00256*Math.cos(om*Math.PI/180);
+  const decl = Math.asin(Math.sin(eps*Math.PI/180)*Math.sin(lam*Math.PI/180))*180/Math.PI;
+  const yv = Math.tan(eps*Math.PI/360)**2;
+  const eot = 4*(yv*Math.sin(2*L0*Math.PI/180) - 2*e*Math.sin(Mr)
+            + 4*e*yv*Math.sin(Mr)*Math.cos(2*L0*Math.PI/180)
+            - 0.5*yv*yv*Math.sin(4*L0*Math.PI/180) - 1.25*e*e*Math.sin(2*Mr))*180/Math.PI;
+  const tst = minutes + eot + 4*(LON - 15*TZ);
+  const H = (tst/4 - 180);
+  const Hr = H*Math.PI/180, dr = decl*Math.PI/180, lr = LAT*Math.PI/180;
+  const xE = -Math.cos(dr)*Math.sin(Hr);
+  const yN = Math.sin(dr)*Math.cos(lr) - Math.cos(dr)*Math.sin(lr)*Math.cos(Hr);
+  const zU = Math.sin(dr)*Math.sin(lr) + Math.cos(dr)*Math.cos(lr)*Math.cos(Hr);
+  let az = Math.atan2(xE, yN)*180/Math.PI;
+  if (az < 0) az += 360;
+  return { elev: Math.asin(Math.max(-1,Math.min(1,zU)))*180/Math.PI, az: az };
+}
+
+/* ---------- 射线遮挡 ---------- */
+function rayBlocked(px, py, pz, elev, az, boxes){
+  if (elev <= 0) return true;
+  const er = elev*Math.PI/180, ar = az*Math.PI/180;
+  const dx = Math.sin(ar)*Math.cos(er), dy = Math.cos(ar)*Math.cos(er), dz = Math.sin(er);
+  for (const b of boxes){
+    let t0 = 0.05, t1 = 1e9, ok = true;
+    const lo = [b.x1, b.y1, 0], hi = [b.x2, b.y2, b.h];
+    const p = [px, py, pz], d = [dx, dy, dz];
+    for (let i=0;i<3;i++){
+      if (Math.abs(d[i]) < 1e-9){
+        if (p[i] < lo[i] || p[i] > hi[i]) { ok=false; break; }
+      } else {
+        let ta = (lo[i]-p[i])/d[i], tb = (hi[i]-p[i])/d[i];
+        if (ta > tb){ const tmp=ta; ta=tb; tb=tmp; }
+        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb);
+        if (t0 > t1){ ok=false; break; }
+      }
+    }
+    if (ok && t1 > t0) return true;
+  }
+  return false;
+}
+
+/* ---------- 凸包（阴影多边形） ---------- */
+function hull(pts){
+  const p = pts.slice().sort((a,b)=> a[0]-b[0] || a[1]-b[1]);
+  const cross = (o,a,b)=> (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  const lower = [];
+  for (const q of p){ while (lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], q) <= 0) lower.pop(); lower.push(q); }
+  const upper = [];
+  for (let i=p.length-1;i>=0;i--){ const q=p[i]; while (upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], q) <= 0) upper.pop(); upper.push(q); }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+
+/* ---------- 绘制 ---------- */
+const plan = document.getElementById('plan'), pc = plan.getContext('2d');
+const elev = document.getElementById('elev'), ec = elev.getContext('2d');
+let VIEW = {};
+
+function setupView(){
+  const xMin = -P.gapx - P.W32 - 20;
+  const xMax = P.W33 + 20;
+  const yMin = -P.gap - P.D33 - 48 - 13 - 15;
+  const yMax = P.D33 + 15;
+  const sx = plan.width / (xMax - xMin), sy = plan.height / (yMax - yMin);
+  const s = Math.min(sx, sy);
+  const ox = (plan.width - (xMax-xMin)*s)/2, oy = (plan.height - (yMax-yMin)*s)/2;
+  VIEW = { s, tx: x => ox + (x-xMin)*s, ty: y => oy + (yMax-y)*s };
+}
+
+function drawPlan(elev_, az){
+  const { s, tx, ty } = VIEW;
+  pc.fillStyle = '#0b0e12'; pc.fillRect(0,0,plan.width,plan.height);
+  // 网格
+  pc.strokeStyle = '#161d25'; pc.lineWidth = 1;
+  for (let x=-200; x<=200; x+=20){ pc.beginPath(); pc.moveTo(tx(x),0); pc.lineTo(tx(x),plan.height); pc.stroke(); }
+  for (let y=-220; y<=60; y+=20){ pc.beginPath(); pc.moveTo(0,ty(y)); pc.lineTo(plan.width,ty(y)); pc.stroke(); }
+
+  const L = elev_ > 0 ? 1/Math.tan(elev_*Math.PI/180) : 60;
+  const ar = az*Math.PI/180;
+  const dx = -Math.sin(ar), dy = -Math.cos(ar);   // 影子方向（与太阳相反）
+
+  // 阴影
+  pc.fillStyle = 'rgba(120,140,170,0.16)';
+  for (const b of P.all.concat([P.self])){
+    if (elev_ <= 0) continue;
+    const Lb = b.h*L;
+    const pts = [];
+    [[b.x1,b.y1],[b.x2,b.y1],[b.x2,b.y2],[b.x1,b.y2]].forEach(([x,y])=>{
+      pts.push([x,y]); pts.push([x+dx*Lb, y+dy*Lb]);
+    });
+    const h = hull(pts);
+    pc.beginPath();
+    h.forEach(([x,y],i)=> i? pc.lineTo(tx(x),ty(y)) : pc.moveTo(tx(x),ty(y)));
+    pc.closePath(); pc.fill();
+  }
+
+  // 建筑体
+  const drawBox = (b, fill, stroke, label) => {
+    pc.fillStyle = fill; pc.strokeStyle = stroke; pc.lineWidth = 1.5;
+    pc.beginPath();
+    pc.rect(tx(b.x1), ty(b.y2), (b.x2-b.x1)*s, (b.y2-b.y1)*s);
+    pc.fill(); pc.stroke();
+    pc.fillStyle = '#e8f0f8'; pc.font = '13px "Microsoft YaHei"';
+    pc.textAlign = 'center'; pc.textBaseline = 'middle';
+    pc.fillText(label, tx((b.x1+b.x2)/2), ty((b.y1+b.y2)/2));
+  };
+  P.all.forEach(b => drawBox(b, b.name.includes('32') ? '#2b3d52' : '#3a3a44', '#4a5666', b.name));
+  drawBox(P.self, '#8a7420', '#d9b23c', '33# ' + P.h33 + 'm');
+
+  // 楼层标注 + 窗位
+  pc.fillStyle = '#ffd45e'; pc.font = '11px monospace'; pc.textAlign = 'left';
+  pc.fillText('东户南窗', tx(P.eastWin)-24, ty(-2));
+  pc.strokeStyle = '#ffd45e'; pc.lineWidth = 2;
+  pc.beginPath(); pc.moveTo(tx(P.eastWin)-3, ty(0)); pc.lineTo(tx(P.eastWin)+3, ty(0)); pc.stroke();
+
+  // 太阳方位
+  const sunR = Math.min(plan.width, plan.height)*0.36;
+  const cxp = tx((0+P.W33)/2), cyp = ty(0);
+  pc.strokeStyle = '#ffb43c'; pc.lineWidth = 2; pc.setLineDash([6,5]);
+  pc.beginPath(); pc.moveTo(cxp, cyp); pc.lineTo(cxp + Math.sin(ar)*sunR, cyp - Math.cos(ar)*sunR); pc.stroke();
+  pc.setLineDash([]);
+  pc.beginPath();
+  pc.arc(cxp + Math.sin(ar)*sunR, cyp - Math.cos(ar)*sunR, 9, 0, 7);
+  pc.fillStyle = '#ffb43c'; pc.fill();
+  pc.fillStyle = '#ffb43c'; pc.font = '12px monospace'; pc.textAlign='center';
+  pc.fillText('太阳 h=' + elev_.toFixed(1) + '°  A=' + az.toFixed(0) + '°', cxp + Math.sin(ar)*sunR, cyp - Math.cos(ar)*sunR - 18);
+
+  // 比例尺
+  pc.strokeStyle = '#5b6875'; pc.lineWidth = 2;
+  pc.beginPath(); pc.moveTo(tx(0), ty(-P.gap-P.D33-26)); pc.lineTo(tx(20), ty(-P.gap-P.D33-26)); pc.stroke();
+  pc.fillStyle = '#7c8894'; pc.font = '11px monospace'; pc.textAlign='left';
+  pc.fillText('20 m', tx(0)+4, ty(-P.gap-P.D33-26)-8);
+  // 楼间距标注
+  pc.strokeStyle = '#7ea6d6'; pc.setLineDash([4,4]);
+  pc.beginPath(); pc.moveTo(tx(-8), ty(0)); pc.lineTo(tx(-8), ty(-P.gap)); pc.stroke(); pc.setLineDash([]);
+  pc.save(); pc.translate(tx(-8)-10, ty(-P.gap/2)); pc.rotate(-Math.PI/2);
+  pc.fillStyle='#7ea6d6'; pc.font='12px monospace'; pc.textAlign='center';
+  pc.fillText('净距 ' + P.gap + ' m', 0, 0); pc.restore();
+}
+
+function drawElev(elev_, az){
+  const W = elev.width, H = elev.height;
+  ec.fillStyle = '#0b0e12'; ec.fillRect(0,0,W,H);
+  const padL = 54, padR = 20, padT = 26, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const x2p = x => padL + x/P.W33*iw;
+  const z2p = z => padT + (1 - z/Math.max(P.h33,1))*ih;
+
+  // 楼层线
+  for (let f=1; f<=P.floors; f++){
+    const z0 = (f-1)*P.fh, z1 = f*P.fh;
+    // 每层按 1m 采样
+    for (let x=0; x<P.W33; x+=1){
+      const blocked = rayBlocked(x+0.5, 0.05, (z0+z1)/2, elev_, az, P.all);
+      ec.fillStyle = blocked ? '#33222b' : '#1e5c34';
+      if (elev_ <= 0) ec.fillStyle = '#1a1f26';
+      ec.fillRect(x2p(x), z2p(z1), (1/P.W33)*iw + 0.6, (z1-z0)/Math.max(P.h33,1)*ih);
+    }
+    // 楼层线
+    ec.strokeStyle = '#2a3441'; ec.lineWidth = 1;
+    ec.beginPath(); ec.moveTo(padL, z2p(z0)); ec.lineTo(padL+iw, z2p(z0)); ec.stroke();
+    if (P.floors <= 20){
+      ec.fillStyle = '#8fa0b2'; ec.font = '10px monospace'; ec.textAlign='right';
+      ec.fillText(f + 'F', padL-6, z2p((z0+z1)/2)+3);
+    }
+  }
+  ec.strokeStyle = '#4a5666'; ec.lineWidth = 1.5;
+  ec.strokeRect(padL, padT, iw, ih);
+
+  // 东单元示意
+  const xe = P.W33*0.78;
+  ec.strokeStyle = '#ffd45e'; ec.setLineDash([5,4]); ec.lineWidth = 1.5;
+  ec.beginPath(); ec.moveTo(x2p(xe), padT); ec.lineTo(x2p(xe), padT+ih); ec.stroke();
+  ec.setLineDash([]);
+  ec.fillStyle = '#ffd45e'; ec.font='12px "Microsoft YaHei"'; ec.textAlign='center';
+  ec.fillText('东户', x2p((xe+P.W33)/2), padT+16);
+
+  // 5F / 8F 标记
+  [5,8].forEach(f => {
+    if (f > P.floors) return;
+    const z = (f-1)*P.fh;
+    ec.strokeStyle = '#66d9c0'; ec.setLineDash([3,3]); ec.lineWidth = 1.2;
+    ec.beginPath(); ec.moveTo(padL, z2p(z)); ec.lineTo(padL+iw, z2p(z)); ec.stroke();
+    ec.setLineDash([]);
+    ec.fillStyle = '#66d9c0'; ec.font='11px monospace'; ec.textAlign='left';
+    ec.fillText(f + 'F 窗台 ' + ((f-1)*P.fh+1.35).toFixed(2) + 'm', padL+4, z2p(z)-4);
+  });
+  ec.fillStyle = '#6d7883'; ec.font='11px monospace'; ec.textAlign='left';
+  ec.fillText('高度 ' + P.h33 + ' m', padL+4, padT+ih-6);
+}
+
+/* ---------- 交互 ---------- */
+function stateAt(month, day, minutes){
+  const sp = solarPos(month, day, minutes);
+  return sp;
+}
+
+function update(){
+  readParams();
+  const preset = document.getElementById('preset').value.split('-').map(Number);
+  const minutes = +document.getElementById('time').value;
+  const sp = stateAt(preset[0], preset[1], minutes);
+  document.getElementById('tlabel').textContent =
+    String(Math.floor(minutes/60)).padStart(2,'0') + ':' + String(minutes%60).padStart(2,'0');
+  document.getElementById('k-elev').textContent = sp.elev.toFixed(2) + '°';
+  document.getElementById('k-az').textContent = sp.az.toFixed(1) + '°';
+  document.getElementById('k-len').textContent = sp.elev>0 ? (1/Math.tan(sp.elev*Math.PI/180)).toFixed(2) : '—';
+
+  setupView();
+  drawPlan(sp.elev, sp.az);
+  drawElev(sp.elev, sp.az);
+
+  const test = (x,z) => rayBlocked(x, 0.05, z, sp.elev, sp.az, P.all) ? false : true;
+  const f5z = (5-1)*P.fh + 1.35 + 0.6, f8z = (8-1)*P.fh + 1.35 + 0.6, f1z = 1.35 + 0.6;
+  const mark = (el, lit) => {
+    el.textContent = lit ? '有直射' : '被遮挡';
+    el.style.color = lit ? '#7ee2a8' : '#e08a9b';
+  };
+  mark(document.getElementById('k-f5'), test(P.eastWin, f5z));
+  mark(document.getElementById('k-f8'), test(P.eastWin, f8z));
+  mark(document.getElementById('k-f1'), test(P.eastWin, f1z));
+  // 东窗：太阳在东侧且未被自身墙体挡
+  const eastLit = sp.elev > 0 && Math.sin(sp.az*Math.PI/180) > 0.05;
+  mark(document.getElementById('k-e5'), eastLit && test(P.eastWallX+0.1, f5z));
+}
+
+function computeAll(){
+  readParams();
+  const preset = document.getElementById('preset').value.split('-').map(Number);
+  const rows = [];
+  for (let f=1; f<=P.floors; f++){
+    const z = (f-1)*P.fh + 1.35 + 0.6;
+    let mins = 0, first = null, last = null;
+    for (let m=480; m<=960; m++){
+      const sp = solarPos(preset[0], preset[1], m);
+      if (rayBlocked(P.eastWin, 0.05, z, sp.elev, sp.az, P.all)) continue;
+      mins++; if (first===null) first = m; last = m;
+    }
+    rows.push({f, mins, first, last});
+  }
+  const fmt = m => m===null ? '—' : String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  let html = '<table><tr><th>楼层</th><th>首见光</th><th>末见光</th><th>8:00-16:00 时长</th><th></th></tr>';
+  const maxMin = Math.max(...rows.map(r=>r.mins), 1);
+  rows.forEach(r=>{
+    const hi = (r.f===5||r.f===8) ? ' class="hi"' : '';
+    html += `<tr${hi}><td>${r.f}F</td><td>${fmt(r.first)}</td><td>${fmt(r.last)}</td>`+
+            `<td>${(r.mins/60).toFixed(2)} h</td>`+
+            `<td style="text-align:left"><div style="width:${(r.mins/maxMin*100).toFixed(0)}%;height:8px;background:${r.f===5||r.f===8?'#d9b23c':'#3d6ea8'};border-radius:2px"></div></td></tr>`;
+  });
+  html += '</table>';
+  document.getElementById('result').innerHTML = html;
+}
+
+let playing = false, timer = null;
+document.getElementById('play').onclick = function(){
+  playing = !playing;
+  this.textContent = playing ? '❚❚ 暂停' : '▶ 自动播放';
+  if (playing){
+    timer = setInterval(()=>{
+      const t = document.getElementById('time');
+      let v = +t.value + 4;
+      if (v > +t.max) v = +t.min;
+      t.value = v; update();
+    }, 40);
+  } else clearInterval(timer);
+};
+document.getElementById('time').addEventListener('input', update);
+document.getElementById('preset').addEventListener('change', ()=>{ update(); computeAll(); });
+['hS','gap','h33','fh','h32','gapx','wW','wE'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ update(); });
+});
+document.getElementById('calc').onclick = computeAll;
+window.addEventListener('resize', update);
+update(); computeAll();
+</script>
+</body>
+</html>

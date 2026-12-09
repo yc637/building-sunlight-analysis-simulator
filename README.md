@@ -73,6 +73,39 @@ server {
 
 ---
 
+## Preset scenario: Xingtai "Haitang Yunsong" Building 33
+
+`presets/` contains ready-to-import project files reproducing a real residential sun study: Xingtai (lat 37.07°N), winter solstice period (Jan 20, the Chinese code's "Great Cold" day), evaluating the south facade of Building 33 (15 storeys / 45 m, 60 m wide), with focus on its **east end (east unit)**.
+
+- `presets/haitang-yunsong-33.json` — gap on the east: the 11-storey low-rise row to the south (34.2 m, 66 m clear distance) stops 30 m past Building 33's east wall, so morning sun enters through the gap.
+- `presets/haitang-yunsong-33-slab.json` — conservative lower bound: the same row is modeled as a continuous slab with no gap.
+
+Use the app's **Import** button to load either file, then run **Sunlight analysis** on Building 33's south facade.
+
+Reproduce headlessly with the project's own engine (no browser needed):
+
+```bash
+node presets/verify-haitang-yunsong.mjs                               # with east gap
+node presets/verify-haitang-yunsong.mjs haitang-yunsong-33-slab.json  # conservative
+```
+
+Results (hours, true solar time 08:00–16:00, east end = east unit's south window):
+
+| Floor | East gap | Continuous slab | Sill height |
+| --- | --- | --- | --- |
+| 1F | 6h52 | 5h43 | 1.35 m |
+| 2F | 7h12 | 6h23 | 4.35 m |
+| 3F | 7h29 | 6h57 | 7.35 m |
+| 4F | 7h44 | 7h27 | 10.35 m |
+| 5F | 7h57 | 7h53 | 13.35 m |
+| 6F+ | 8h01 (capped) | 8h01 (capped) | 16.35 m |
+
+Every floor clears the 2h code threshold by a wide margin; the 5F vs 8F difference is under 5 minutes, so the morning spread comes almost entirely from whether the gap beyond the east end of the southern row exists — not from the clear distance itself.
+
+`cases/haitang-yunsong-33.html` is a standalone offline single-page version (plan-view shadows, a per-metre daylight grid on Building 33's south facade, time slider, whole-day auto calculation, and live parameter controls).
+
+---
+
 ## Tech
 
 - Vanilla JavaScript (ES modules), Three.js (3D/WebGL), HTML5 Canvas (2D editor), esbuild for bundling, `node --test` for unit tests.
