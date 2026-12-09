@@ -58,7 +58,10 @@ console.log('');
 console.log('楼层 | 南立面最大 | 东端(x>54m) | 窗台标高 | 达标(≥2h)');
 console.log('-----+-----------+-------------+----------+----------');
 
-const fmt = (h) => `${Math.floor(h)}h${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+const fmt = (h) => {
+  const m = Math.round(h * 60);
+  return `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}`;
+};
 let bases = 0;
 const heights = floorHeights(target);
 for (let f = 0; f < heights.length; f++) {

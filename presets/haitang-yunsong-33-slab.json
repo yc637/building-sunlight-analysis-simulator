@@ -2,23 +2,23 @@
   "buildings": [
     {
       "id": "b33",
-      "name": "33#（15F/45m）",
+      "name": "33#（15F/47.2m）",
       "footprint": [[0, 0], [60, 0], [60, -13], [0, -13]],
-      "floorHeight": 3,
+      "floorHeight": 3.147,
       "floorCount": 15,
       "overrides": {}
     },
     {
       "id": "b32",
-      "name": "32#（17F/51m）",
+      "name": "32#（12F/37.9m）",
       "footprint": [[-80, 0], [-20, 0], [-20, -13], [-80, -13]],
-      "floorHeight": 3,
-      "floorCount": 17,
+      "floorHeight": 3.158,
+      "floorCount": 12,
       "overrides": {}
     },
     {
       "id": "bS1",
-      "name": "南侧洋房一排·连片无缺口（11F/34.2m）",
+      "name": "南侧洋房一排·连片无缺口（11F/34.2m·假设）",
       "footprint": [[-150, 66], [300, 66], [300, 79], [-150, 79]],
       "floorHeight": 3,
       "floorCount": 11,

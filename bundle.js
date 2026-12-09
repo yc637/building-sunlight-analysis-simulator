@@ -33178,8 +33178,13 @@
     const cur = Date.UTC(year, month - 1, day);
     return Math.floor((cur - start) / 864e5) + 1;
   }
+  function dayOfYearToDate(doy) {
+    const d = new Date(Date.UTC(2026, 0, 1));
+    d.setUTCDate(d.getUTCDate() + Math.max(0, (doy || 1) - 1));
+    return d.toISOString().slice(0, 10);
+  }
   function initControls({ container, state: state2, onChange }) {
-    let curDate = "2026-12-21";
+    let curDate = dayOfYearToDate(state2.dayOfYear || 355);
     let season = null;
     const $ = (id) => container.querySelector(id);
     const fmt = (v) => String(Math.round(v * 100) / 100);
@@ -33238,6 +33243,8 @@
     };
     function wire() {
       state2.tzMeridian = Math.round(state2.lon / 15) * 15;
+      curDate = dayOfYearToDate(state2.dayOfYear || 355);
+      $("#c-date").value = curDate;
       syncDate();
       $("#c-lat").oninput = (e) => {
         state2.lat = +e.target.value;
